@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Glance: The Clockmaker's Arcade</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #5a1f2b 0%, #33121c 55%, #200a12 100%);
+    color: #f3e5c8; overflow: hidden; user-select: none;
+    transition: box-shadow .4s;
+  }
+  body.lowtime { box-shadow: inset 0 0 0 6px rgba(232,84,60,.85), inset 0 0 90px rgba(232,84,60,.45); }
+  #app { max-width: 1280px; margin: 0 auto; padding: 10px 18px 8px; display: flex; flex-direction: column; height: 100vh; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 74px; }
+  .brand { width: 300px; }
+  .brand h1 { font-family: Georgia, "Times New Roman", serif; font-size: 27px; letter-spacing: .5px; color: #f6d98b; line-height: 1.05; }
+  .brand p { font-size: 12.5px; color: #d9b98a; letter-spacing: 2.2px; text-transform: uppercase; margin-top: 3px; }
+  #counterBox { text-align: center; flex: 1; }
+  #counter { font-family: Georgia, serif; font-size: 52px; font-weight: 700; line-height: .95; color: #fff3d6;
+             text-shadow: 0 2px 0 #7a4a12, 0 6px 22px rgba(0,0,0,.55); letter-spacing: 1px; }
+  #counter small { font-size: 21px; letter-spacing: 4px; color: #f0c96a; vertical-align: 8px; }
+  #pips { margin-top: 5px; font-size: 17px; letter-spacing: 5px; color: #8a6a4a; }
+  #pips .on { color: #ffd968; text-shadow: 0 0 9px rgba(255,190,60,.9); }
+  .stats { width: 300px; text-align: right; }
+  #timerNum { font-family: Georgia, serif; font-size: 34px; font-weight: 700; color: #fff3d6; line-height: 1; }
+  #timerNum.low { color: #ff7a5c; animation: pulse .8s infinite alternate; }
+  @keyframes pulse { from { opacity: .65; } to { opacity: 1; } }
+  #timerBarWrap { height: 9px; background: #2a0f16; border: 1px solid #a97c3f; border-radius: 6px; margin: 6px 0 5px auto; width: 230px; overflow: hidden; }
+  #timerBar { height: 100%; width: 100%; background: linear-gradient(90deg, #c98f2e, #ffd968); border-radius: 6px; transition: width .25s linear; }
+  #timerBar.low { background: linear-gradient(90deg, #c23b22, #ff8a5c); }
+  #scoreLine { font-size: 15px; color: #e8cf9e; letter-spacing: .6px; }
+  #scoreLine b { color: #ffd968; font-size: 18px; }
+  #streak { color: #ffb35c; font-weight: 700; }
+  #stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; }
+  canvas#board { width: 100%; max-height: 100%; border-radius: 10px; cursor: crosshair;
+                 box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 2px #a97c3f; background: #241016; }
+  #caption { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px 2px; gap: 12px; }
+  #sceneName { font-family: Georgia, serif; font-size: 20px; color: #f6d98b; }
+  #sceneName span { color: #c9a86f; font-size: 14px; font-family: inherit; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 10px; }
+  .tools { display: flex; gap: 8px; align-items: center; }
+  button { font: inherit; font-size: 14.5px; font-weight: 600; color: #2a1608; background: linear-gradient(180deg,#ffe1a0,#e3ac4e);
+           border: 1px solid #8a5f1e; border-radius: 8px; padding: 8px 16px; cursor: pointer; box-shadow: 0 3px 0 #6e4a14; }
+  button:hover { filter: brightness(1.07); } button:active { transform: translateY(2px); box-shadow: 0 1px 0 #6e4a14; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  button.ghost { background: rgba(255,235,200,.1); color: #f3e5c8; border-color: #a97c3f; box-shadow: none; }
+  .keys { font-size: 12px; color: #b08d5e; letter-spacing: .4px; }
+  #card { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(24,6,12,.45); border-radius: 10px; }
+  #card.show { display: flex; }
+  .cardInner { background: linear-gradient(180deg,#fdf3d8,#f3dfae); color: #3a1c10; border: 3px solid #a97c3f; border-radius: 16px;
+               padding: 20px 38px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.65); max-width: 500px; }
+  .cardInner h2 { font-family: Georgia, serif; font-size: 30px; color: #5a1f2b; margin-bottom: 2px; }
+  .cardInner .stars { font-size: 38px; letter-spacing: 10px; color: #d99a26; text-shadow: 0 2px 0 #fff; line-height: 1.12; }
+  .cardInner .stars .off { color: #c9b48a; }
+  .cardInner p { font-size: 17px; margin: 5px 0; color: #5c3a1e; }
+  .cardInner p b { color: #33121c; }
+  .cardInner button { margin-top: 16px; font-size: 18px; padding: 11px 30px; }
+  #toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(40,14,20,.92);
+           border: 1.5px solid #e3ac4e; color: #ffe9bb; font-size: 19px; font-weight: 700; padding: 8px 22px;
+           border-radius: 999px; opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap; }
+  #toast.show { opacity: 1; }
+  #menu { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(24,6,12,.55); border-radius: 10px; }
+  #menu.show { display: flex; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><h1>Second Glance</h1><p>The Clockmaker's Arcade</p></div>
+    <div id="counterBox"><div id="counter">7 <small>TO FIND</small></div><div id="pips"></div></div>
+    <div class="stats">
+      <div id="timerNum">2:30</div>
+      <div id="timerBarWrap"><div id="timerBar"></div></div>
+      <div id="scoreLine">Score <b id="score">0</b> &nbsp;<span id="streak"></span></div>
+    </div>
+  </header>
+  <div id="stage">
+    <canvas id="board" width="1244" height="560"></canvas>
+    <div id="toast"></div>
+    <div id="card"></div>
+    <div id="menu"></div>
+  </div>
+  <div id="caption">
+    <div id="sceneName"><span>Scene 1 of 4</span>The Clockmaker's Window</div>
+    <div class="tools">
+      <span class="keys">Click either picture · Arrows + Enter · H hint · M loupe · P pause</span>
+      <button id="hintBtn">Hint (−15s)</button>
+      <button id="loupeBtn" class="ghost">Loupe</button>
+      <button id="pauseBtn" class="ghost">Pause</button>
+      <button id="muteBtn" class="ghost">Sound on</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
